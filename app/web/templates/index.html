@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="page" style="max-width:800px;">
+  <div style="text-align:center; padding: 4rem 0 3rem;">
+    <div style="display:inline-flex;align-items:center;justify-content:center;width:72px;height:72px;background:rgba(124,110,247,0.15);border-radius:20px;margin-bottom:1.5rem;">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#a594fc" stroke-width="1.8">
+        <rect x="3" y="11" width="18" height="11" rx="2"/>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        <circle cx="12" cy="16" r="1.5" fill="#a594fc" stroke="none"/>
+      </svg>
+    </div>
+    <h1 style="font-size:36px;font-weight:700;margin-bottom:0.75rem;">Unlimited Bot Orchestrator</h1>
+    <p style="color:var(--muted);font-size:17px;max-width:500px;margin:0 auto 2.5rem;">Create bots that scrape Google Maps, find businesses without websites, and export leads — all from your browser.</p>
+    <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+      <a href="/create-bot" class="btn btn-primary" style="padding:10px 24px;font-size:15px;">Create your first bot</a>
+      <a href="/dashboard" class="btn btn-ghost" style="padding:10px 24px;font-size:15px;">View dashboard</a>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-top:1rem;">
+    <div class="card">
+      <div style="font-size:22px;margin-bottom:0.75rem;">🗺️</div>
+      <div style="font-weight:600;margin-bottom:6px;">Google Maps Scraper</div>
+      <div style="color:var(--muted);font-size:13px;">Extract business names, addresses, phones, ratings — up to 60 results per run with a real API key.</div>
+    </div>
+    <div class="card">
+      <div style="font-size:22px;margin-bottom:0.75rem;">🔍</div>
+      <div style="font-weight:600;margin-bottom:6px;">No-website filter</div>
+      <div style="color:var(--muted);font-size:13px;">Automatically identify businesses without websites — perfect for outreach and lead generation.</div>
+    </div>
+    <div class="card">
+      <div style="font-size:22px;margin-bottom:0.75rem;">📥</div>
+      <div style="font-weight:600;margin-bottom:6px;">Export anywhere</div>
+      <div style="color:var(--muted);font-size:13px;">Download results as CSV, JSON, or Excel. Drop straight into Google Sheets or your CRM.</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:1rem;background:rgba(74,158,255,0.06);border-color:rgba(74,158,255,0.2);">
+    <div style="font-size:13px;color:var(--blue);font-weight:500;margin-bottom:6px;">ℹ️ Demo mode</div>
+    <div style="font-size:13px;color:var(--muted);">Works out-of-the-box with realistic demo data. Add your Google Maps API key to <code style="background:var(--bg3);padding:2px 6px;border-radius:4px;">.env</code> to pull live results.</div>
+  </div>
+</div>
+{% endblock %}

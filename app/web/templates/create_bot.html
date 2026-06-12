@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}New Bot{% endblock %}
+
+{% block content %}
+<div class="page" style="max-width:600px;">
+  <div class="page-header">
+    <div class="page-title">Create a new bot</div>
+    <div class="page-sub">Configure what to search for and where.</div>
+  </div>
+
+  <div class="card">
+    <div class="form-group">
+      <label for="name">Bot name</label>
+      <input type="text" id="name" placeholder="e.g. NYC Restaurants Without Websites" autofocus>
+    </div>
+
+    <div class="form-group">
+      <label for="workflow_type">Workflow type</label>
+      <select id="workflow_type">
+        <option value="google_maps_scraper">Google Maps Scraper</option>
+        <option value="serp_scraper">Google Maps via SerpAPI (same backend)</option>
+      </select>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="query">Search query</label>
+        <input type="text" id="query" value="restaurants" placeholder="restaurants, clinics, salons…">
+      </div>
+      <div class="form-group">
+        <label for="location">Location</label>
+        <input type="text" id="location" value="New York Manhattan" placeholder="City, neighborhood…">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="max_results">Max results <span style="color:var(--muted);font-weight:400;">(1–60 with real API, demo shows up to 20)</span></label>
+      <input type="number" id="max_results" value="20" min="1" max="60">
+    </div>
+
+    <div class="form-group">
+      <div class="form-check">
+        <input type="checkbox" id="filter_no_website">
+        <label for="filter_no_website">Only include businesses <strong>without</strong> a website</label>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="createBtn" onclick="createBot()" style="width:100%;justify-content:center;padding:10px;">
+      Create bot
+    </button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function createBot() {
+  const btn = document.getElementById('createBtn');
+  const name = document.getElementById('name').value.trim();
+  if (!name) { toast('Please enter a bot name', 'danger'); return; }
+
+  btn.disabled = true;
+  btn.textContent = 'Creating…';
+
+  const payload = {
+    name,
+    workflow_type: document.getElementById('workflow_type').value,
+    query: document.getElementById('query').value,
+    location: document.getElementById('location').value,
+    max_results: document.getElementById('max_results').value,
+    filter_no_website: document.getElementById('filter_no_website').checked ? 'true' : 'false',
+  };
+
+  try {
+    const res = await fetch('/create-bot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.success) {
+      toast('Bot created!', 'success');
+      setTimeout(() => window.location.href = '/dashboard', 500);
+    } else {
+      toast(data.error || 'Failed to create bot', 'danger');
+      btn.disabled = false; btn.textContent = 'Create bot';
+    }
+  } catch(e) {
+    toast('Network error', 'danger');
+    btn.disabled = false; btn.textContent = 'Create bot';
+  }
+}
+</script>
+{% endblock %}

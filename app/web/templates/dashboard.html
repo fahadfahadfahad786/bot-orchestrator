@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <div class="page-title">Dashboard</div>
+      <div class="page-sub">Manage and run your bots.</div>
+    </div>
+    <div style="display:flex;gap:0.75rem;align-items:center;">
+      {% if not api_configured %}
+      <span class="badge badge-demo">Demo mode — no API key</span>
+      {% else %}
+      <span class="badge badge-completed">Live API connected</span>
+      {% endif %}
+      <a href="/create-bot" class="btn btn-primary">+ New bot</a>
+    </div>
+  </div>
+
+  {% if not api_configured %}
+  <div class="alert alert-info" style="margin-bottom:1.5rem;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+    <span><strong>Demo mode active.</strong> Results use realistic sample data. Copy <code>.env.example</code> → <code>.env</code> and set your <code>GOOGLE_MAPS_API_KEY</code> for live scraping.</span>
+  </div>
+  {% endif %}
+
+  {% if bots %}
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Query</th>
+            <th>Location</th>
+            <th>Status</th>
+            <th>Results</th>
+            <th>Created</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="botsTable">
+          {% for bot in bots %}
+          {% set cfg = bot.config %}
+          <tr id="row-{{ bot.id }}">
+            <td class="text-muted">{{ bot.id }}</td>
+            <td style="font-weight:500;">{{ bot.name }}</td>
+            <td class="text-muted">{{ cfg.get('query','—') }}</td>
+            <td class="text-muted">{{ cfg.get('location','—') }}</td>
+            <td>
+              <span class="badge badge-{{ bot.status }}" id="status-{{ bot.id }}">
+                <span class="dot dot-{{ 'green' if bot.status=='completed' else 'amber' if bot.status=='running' else 'red' if bot.status=='failed' else 'gray' }}"></span>
+                {{ bot.status }}
+              </span>
+            </td>
+            <td id="count-{{ bot.id }}">{{ bot.results_count }}</td>
+            <td class="text-muted">{{ bot.created_at[:10] if bot.created_at else '—' }}</td>
+            <td>
+              <div class="flex gap-2" style="flex-wrap:nowrap;">
+                <button class="btn btn-ghost btn-sm" id="run-{{ bot.id }}" onclick="runBot({{ bot.id }})">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+                  Run
+                </button>
+                <button class="btn btn-ghost btn-sm" onclick="viewResults({{ bot.id }}, '{{ bot.name }}')">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  View
+                </button>
+                <div style="position:relative;" class="export-wrap">
+                  <button class="btn btn-ghost btn-sm" onclick="toggleExport({{ bot.id }})">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Export
+                  </button>
+                  <div class="export-menu" id="export-{{ bot.id }}" style="display:none;position:absolute;top:110%;right:0;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);min-width:130px;z-index:10;overflow:hidden;">
+                    <a onclick="doExport({{ bot.id }},'csv')"  style="display:block;padding:8px 14px;font-size:13px;color:var(--text);cursor:pointer;" onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background=''">CSV</a>
+                    <a onclick="doExport({{ bot.id }},'json')" style="display:block;padding:8px 14px;font-size:13px;color:var(--text);cursor:pointer;" onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background=''">JSON</a>
+                    <a onclick="doExport({{ bot.id }},'excel')" style="display:block;padding:8px 14px;font-size:13px;color:var(--text);cursor:pointer;" onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background=''">Excel</a>
+                  </div>
+                </div>
+                <button class="btn btn-ghost btn-sm" onclick="viewLogs({{ bot.id }})">Logs</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteBot({{ bot.id }})">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path d="M19,6l-1,14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5,6"/><path d="M10,11v6M14,11v6"/></svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty-state card">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    <div style="font-size:17px;font-weight:500;margin-bottom:6px;">No bots yet</div>
+    <div style="margin-bottom:1.5rem;">Create your first bot to start scraping.</div>
+    <a href="/create-bot" class="btn btn-primary">+ Create bot</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Results modal -->
+<div class="modal-overlay" id="resultsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="resultsTitle">Results</div>
+      <button class="modal-close" onclick="closeModal('resultsModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="resultsBody" style="font-size:13px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Logs modal -->
+<div class="modal-overlay" id="logsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Workflow logs</div>
+      <button class="modal-close" onclick="closeModal('logsModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="logsBody" style="font-size:13px;"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function runBot(id) {
+  const btn = document.getElementById('run-' + id);
+  const statusEl = document.getElementById('status-' + id);
+  btn.disabled = true;
+  btn.innerHTML = '<svg class="spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg> Running…';
+  statusEl.className = 'badge badge-running';
+  statusEl.innerHTML = '<span class="dot dot-amber"></span> running';
+
+  try {
+    const res = await fetch('/api/bots/' + id + '/run', { method: 'POST' });
+    const data = await res.json();
+    if (data.success) {
+      toast('Bot completed — ' + data.results_count + ' results', 'success');
+      statusEl.className = 'badge badge-completed';
+      statusEl.innerHTML = '<span class="dot dot-green"></span> completed';
+      document.getElementById('count-' + id).textContent = data.results_count;
+    } else {
+      toast('Bot failed: ' + (data.error || 'unknown error'), 'danger');
+      statusEl.className = 'badge badge-failed';
+      statusEl.innerHTML = '<span class="dot dot-red"></span> failed';
+    }
+  } catch(e) {
+    toast('Network error', 'danger');
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg> Run';
+}
+
+async function viewResults(id, name) {
+  document.getElementById('resultsTitle').textContent = name + ' — results';
+  document.getElementById('resultsBody').innerHTML = '<div style="text-align:center;padding:2rem;color:var(--muted);">Loading…</div>';
+  openModal('resultsModal');
+
+  const res = await fetch('/api/bots/' + id + '/results');
+  const data = await res.json();
+  const results = data.results || [];
+
+  if (!results.length) {
+    document.getElementById('resultsBody').innerHTML = '<div style="text-align:center;padding:2rem;color:var(--muted);">No results yet — run the bot first.</div>';
+    return;
+  }
+
+  const noWebsite = results.filter(r => !r.has_website).length;
+  const avgRating = results.filter(r=>r.rating).reduce((a,r)=>a+r.rating,0) / (results.filter(r=>r.rating).length||1);
+
+  let html = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-bottom:1.25rem;">
+    <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+      <div style="color:var(--muted);font-size:12px;">Total</div>
+      <div style="font-size:22px;font-weight:600;">${results.length}</div>
+    </div>
+    <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+      <div style="color:var(--muted);font-size:12px;">No website</div>
+      <div style="font-size:22px;font-weight:600;color:var(--amber);">${noWebsite}</div>
+    </div>
+    <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+      <div style="color:var(--muted);font-size:12px;">Avg rating</div>
+      <div style="font-size:22px;font-weight:600;color:var(--green);">${avgRating.toFixed(1)}</div>
+    </div>
+  </div>`;
+
+  html += `<div style="overflow-x:auto;"><table style="width:100%;font-size:12px;"><thead><tr>
+    <th style="padding:8px 10px;border-bottom:1px solid var(--border);color:var(--muted);">Name</th>
+    <th style="padding:8px 10px;border-bottom:1px solid var(--border);color:var(--muted);">Address</th>
+    <th style="padding:8px 10px;border-bottom:1px solid var(--border);color:var(--muted);">Phone</th>
+    <th style="padding:8px 10px;border-bottom:1px solid var(--border);color:var(--muted);">Website</th>
+    <th style="padding:8px 10px;border-bottom:1px solid var(--border);color:var(--muted);">Rating</th>
+    <th style="padding:8px 10px;border-bottom:1px solid var(--border);color:var(--muted);">Reviews</th>
+  </tr></thead><tbody>`;
+
+  results.forEach(r => {
+    const website = r.website
+      ? `<a href="${r.website}" target="_blank" style="color:var(--blue);">link</a>`
+      : `<span style="color:var(--amber);font-weight:500;">none ✓</span>`;
+    html += `<tr>
+      <td style="padding:8px 10px;border-bottom:1px solid var(--border);">${r.name||'—'}</td>
+      <td style="padding:8px 10px;border-bottom:1px solid var(--border);color:var(--muted);max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.address||'—'}</td>
+      <td style="padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap;">${r.phone||'—'}</td>
+      <td style="padding:8px 10px;border-bottom:1px solid var(--border);">${website}</td>
+      <td style="padding:8px 10px;border-bottom:1px solid var(--border);">${r.rating||'—'}</td>
+      <td style="padding:8px 10px;border-bottom:1px solid var(--border);color:var(--muted);">${r.reviews_count||0}</td>
+    </tr>`;
+  });
+
+  html += '</tbody></table></div>';
+  document.getElementById('resultsBody').innerHTML = html;
+}
+
+async function viewLogs(id) {
+  document.getElementById('logsBody').innerHTML = '<div style="text-align:center;padding:2rem;color:var(--muted);">Loading…</div>';
+  openModal('logsModal');
+  const res = await fetch('/api/bots/' + id + '/logs');
+  const data = await res.json();
+  const logs = data.logs || [];
+  if (!logs.length) {
+    document.getElementById('logsBody').innerHTML = '<div style="text-align:center;padding:2rem;color:var(--muted);">No logs yet.</div>';
+    return;
+  }
+  const colors = { BOT_STARTED:'var(--blue)', BOT_COMPLETED:'var(--green)', BOT_FAILED:'var(--red)', DEMO_MODE:'var(--amber)', API_CALL:'var(--accent2)', FILTER_APPLIED:'var(--blue)', API_ERROR:'var(--red)', PLACE_ERROR:'var(--amber)' };
+  let html = '<div style="display:flex;flex-direction:column;gap:6px;">';
+  logs.forEach(l => {
+    const color = colors[l.action] || 'var(--muted)';
+    const ts = l.timestamp ? new Date(l.timestamp).toLocaleTimeString() : '';
+    html += `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:6px;background:var(--bg3);">
+      <span style="color:${color};font-size:11px;font-weight:600;white-space:nowrap;padding-top:1px;">${l.action}</span>
+      <span style="color:var(--muted);font-size:12px;flex:1;">${l.details||''}</span>
+      <span style="color:var(--muted);font-size:11px;white-space:nowrap;">${ts}</span>
+    </div>`;
+  });
+  html += '</div>';
+  document.getElementById('logsBody').innerHTML = html;
+}
+
+function toggleExport(id) {
+  const menu = document.getElementById('export-' + id);
+  const isOpen = menu.style.display === 'block';
+  document.querySelectorAll('.export-menu').forEach(m => m.style.display = 'none');
+  if (!isOpen) menu.style.display = 'block';
+}
+
+function doExport(id, fmt) {
+  window.location.href = '/api/bots/' + id + '/export?format=' + fmt;
+  document.querySelectorAll('.export-menu').forEach(m => m.style.display = 'none');
+}
+
+async function deleteBot(id) {
+  if (!confirm('Delete this bot and all its results?')) return;
+  const res = await fetch('/api/bots/' + id, { method: 'DELETE' });
+  const data = await res.json();
+  if (data.success) {
+    document.getElementById('row-' + id).remove();
+    toast('Bot deleted', 'success');
+  } else {
+    toast('Failed to delete', 'danger');
+  }
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.export-wrap')) {
+    document.querySelectorAll('.export-menu').forEach(m => m.style.display = 'none');
+  }
+});
+</script>
+{% endblock %}
